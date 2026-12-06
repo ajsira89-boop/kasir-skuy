@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  name         String
+  initials     String
+  role         String        @default("KASIR") // OWNER | KASIR
+  passwordHash String
+  shiftStart   String        @default("08.00")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+}
+
+model StoreSettings {
+  id                String   @id @default("default")
+  storeName         String   @default("Drapag Coffee")
+  branchName        String   @default("Pamulang")
+  address           String   @default("Jl. Siliwangi No. 24, Pamulang, Tangerang Selatan")
+  phone             String   @default("0812-3456-7890")
+  email             String   @default("halo@drapagcoffee.id")
+  receiptMessage    String   @default("Terima kasih! Sampai jumpa di Drapag Coffee.")
+  currency          String   @default("Rupiah (IDR)")
+  taxRate           Int      @default(10) // persentase pajak, misal 10 = 10%
+  autoPrintReceipt  Boolean  @default(true)
+  showProductStock  Boolean  @default(true)
+  soundNotification Boolean  @default(false)
+  brandLogoUrl      String   @default("/assets/icons/shopping-bag-brand.svg")
+  primaryColor      String   @default("#2563eb")
+  navigationConfig  String   @default("[{\"href\":\"/dashboard\",\"label\":\"Dashboard\",\"visible\":true},{\"href\":\"/kasir\",\"label\":\"Kasir\",\"visible\":true},{\"href\":\"/produk\",\"label\":\"Produk\",\"visible\":true},{\"href\":\"/riwayat\",\"label\":\"Riwayat\",\"visible\":true},{\"href\":\"/laporan\",\"label\":\"Laporan\",\"visible\":true},{\"href\":\"/pengaturan\",\"label\":\"Pengaturan\",\"visible\":true}]")
+  dashboardTitle    String   @default("Dashboard")
+  dashboardDescription String @default("Selamat datang, {nama}. Ini ringkasan tokomu hari ini.")
+  productPageTitle  String   @default("Produk")
+  productPageDescription String @default("Kelola nama, harga, dan stok produk tokomu.")
+  productGridColumns Int     @default(3)
+  midtransServerKeyEncrypted String @default("")
+  midtransClientKeyEncrypted String @default("")
+  midtransIsProduction Boolean @default(false)
+  midtransConfigManaged Boolean @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
+model Product {
+  id             String            @id @default(cuid())
+  sku            String            @unique
+  name           String
+  category       String            // Frame | Lensa | Softlens | Aksesori
+  price          Int
+  stock          Int               @default(0)
+  imageUrl       String
+  defaultVariant String            @default("Original")
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  items          TransactionItem[]
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  invoiceNumber   String            @unique // e.g. #TRX-1023
+  midtransOrderId String?           @unique
+  customerName    String            @default("Pelanggan umum")
+  orderType       String            @default("DINE_IN") // DINE_IN | TAKE_AWAY
+  note            String?
+  subtotal        Int
+  discount        Int               @default(0)
+  taxAmount       Int               @default(0)
+  total           Int
+  paymentMethod   String            // QRIS | TUNAI | MIDTRANS_SNAP | VIRTUAL_ACCOUNT | EWALLET
+  paymentChannel  String?           // midtrans-qris, bca_va, gopay, cash, dll.
+  paymentStatus   String            @default("PENDING") // PENDING | SETTLEMENT | FAILED | EXPIRED | CANCELLED
+  cashReceived    Int?
+  changeAmount    Int?
+  snapToken       String?
+  snapRedirectUrl String?
+  qrisString      String?
+  qrisUrl         String?
+  vaNumber        String?
+  vaBank          String?
+  paidAt          DateTime?
+  cashierId       String?
+  cashier         User?             @relation(fields: [cashierId], references: [id])
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  items           TransactionItem[]
+  paymentLogs     PaymentLog[]
+
+  @@index([createdAt])
+  @@index([paymentStatus])
+  @@index([paymentMethod])
+}
+
+model TransactionItem {
+  id            String      @id @default(cuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id])
+  productName   String
+  variant       String      @default("Original")
+  unitPrice     Int
+  quantity      Int
+  totalPrice    Int
+
+  @@index([transactionId])
+  @@index([productId])
+}
+
+model PaymentLog {
+  id             String      @id @default(cuid())
+  transactionId  String
+  transaction    Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  provider       String      @default("MIDTRANS")
+  event          String      // CHARGE_CREATED | WEBHOOK_RECEIVED | SANDBOX_SIMULATED | STATUS_SYNCED
+  externalStatus String?
+  rawPayload     String
+  createdAt      DateTime    @default(now())
+
+  @@index([transactionId])
+}

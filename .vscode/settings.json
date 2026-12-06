@@ -1,0 +1,10 @@
+{
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "tailwindCSS.experimental.classRegex": [["className\\s*=\\s*\"([^\"]*)\""]],
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "prisma.pinToPrisma6": true
+}
