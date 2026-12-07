@@ -143,3 +143,10 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+## GitHub Pages
+
+GitHub Pages menampilkan halaman pengenalan statis dari `docs/`. Halaman ini
+tidak menjalankan server Next.js, API, autentikasi, database, atau pembayaran.
+Untuk memakai aplikasi POS lengkap, jalankan backend Next.js pada hosting yang
+mendukung server dan database persisten.
