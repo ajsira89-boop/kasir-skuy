@@ -109,10 +109,8 @@ dengan nilai rahasia sendiri; jangan gunakan akun demo bawaan.
    `DIRECT_URL` (direct Neon URL), `AUTH_SECRET`, dan
    `PAYMENT_CONFIG_ENCRYPTION_KEY`. Buat dua nilai secret dengan nilai acak;
    jangan commit `.env` atau mengirim secret melalui chat.
-3. Terapkan migrasi pada database Neon:
-   ```bash
-   npm run db:deploy
-   ```
+3. Build production Vercel menjalankan `prisma migrate deploy` sebelum build.
+   Pastikan `DIRECT_URL` berisi URL koneksi langsung Neon.
 4. Untuk seed pertama, isi `INITIAL_OWNER_NAME`, `INITIAL_OWNER_USERNAME`,
    `INITIAL_OWNER_EMAIL`, dan `INITIAL_OWNER_PASSWORD` di environment lokal
    yang terhubung ke Neon, lalu jalankan:
@@ -122,9 +120,9 @@ dengan nilai rahasia sendiri; jangan gunakan akun demo bawaan.
 5. Setelah deployment pertama, isi `NEXT_PUBLIC_APP_URL` di Vercel dengan URL
    `.vercel.app` yang diberikan Vercel, lalu redeploy.
 
-Vercel memakai `vercel-build` untuk membuat Prisma Client dan membangun Next.js.
-Seed tidak dijalankan otomatis saat deploy agar akun dan data tidak diubah
-setiap kali ada deployment.
+Vercel memakai `vercel-build` untuk membuat Prisma Client, menerapkan migrasi
+pada production, dan membangun Next.js. Seed tidak dijalankan otomatis saat
+deploy agar akun dan data tidak diubah setiap kali ada deployment.
 
 ## Persiapan Aplikasi Android (APK)
 
