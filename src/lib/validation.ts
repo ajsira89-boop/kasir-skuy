@@ -7,6 +7,27 @@ export const loginSchema = z.object({
   role: z.enum(["OWNER", "KASIR"]).optional(),
 });
 
+export const userCreateSchema = z.object({
+  name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
+  email: z
+    .string()
+    .trim()
+    .email("Format email tidak valid")
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username minimal 3 karakter")
+    .max(32)
+    .regex(
+      /^[a-zA-Z0-9._-]+$/,
+      "Username hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung"
+    )
+    .transform((value) => value.toLowerCase()),
+  password: z.string().min(8, "Kata sandi minimal 8 karakter").max(128),
+});
+
 export const productCategorySchema = z.enum([
   "Frame",
   "Lensa",

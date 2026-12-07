@@ -69,7 +69,12 @@ export function Sidebar({
   const visibleNavItems =
     role === "KASIR"
       ? configuredNavItems.filter(
-          (item) => item.href === "/kasir" || item.href === "/produk"
+          (item) =>
+            item.href === "/kasir" ||
+            item.href === "/produk" ||
+            item.href === "/pengaturan"
+        ).map((item) =>
+          item.href === "/pengaturan" ? { ...item, label: "Akun saya" } : item
         )
       : configuredNavItems.filter((item) => item.visible);
 

@@ -9,6 +9,9 @@ Aplikasi **Point of Sale (POS)** fullstack berbasis **Next.js (App Router)**, **
    - Akun bawaan hasil seed:
      - **Owner:** `owner` / `owner123`
      - **Kasir:** `yuliana` / `kasir123`
+   - Owner dapat membuat akun kasir dengan email, username, dan kata sandi.
+     Kasir hanya melihat username; email disembunyikan dan kata sandi tidak
+     dapat dilihat atau diubah setelah akun dibuat.
 2. **Dashboard (`/dashboard`)**
    - Ringkasan KPI harian: Penjualan hari ini, Transaksi hari ini, Produk terjual.
    - Grafik batang penjualan per jam, daftar Produk terlaris, dan 5 Transaksi terakhir.
@@ -51,6 +54,7 @@ kasir-skuy/
 │   │   │   ├── dashboard/
 │   │   │   ├── payments/midtrans/  # webhook (SHA-512 verification) & status polling
 │   │   │   ├── products/
+│   │   │   ├── users/              # Pembuatan akun kasir khusus Owner
 │   │   │   ├── reports/
 │   │   │   ├── settings/
 │   │   │   └── transactions/
@@ -143,10 +147,3 @@ npm run typecheck
 npm test
 npm run build
 ```
-
-## GitHub Pages
-
-GitHub Pages menampilkan halaman pengenalan statis dari `docs/`. Halaman ini
-tidak menjalankan server Next.js, API, autentikasi, database, atau pembayaran.
-Untuk memakai aplikasi POS lengkap, jalankan backend Next.js pada hosting yang
-mendukung server dan database persisten.
