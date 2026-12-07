@@ -1,6 +1,6 @@
 # Kasir Skuy — POS & Integrasi Payment Gateway Midtrans
 
-Aplikasi **Point of Sale (POS)** fullstack berbasis **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, dan **Prisma + SQLite**, dibangun dari desain Figma **Kasir Skuy (Drapag Coffee · Cabang Pamulang)** dengan integrasi **Midtrans Payment Gateway** (QRIS, Midtrans Snap, Virtual Account, E-Wallet) serta pembayaran **Tunai**.
+Aplikasi **Point of Sale (POS)** fullstack berbasis **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, dan **Prisma + PostgreSQL**, dibangun dari desain Figma **Kasir Skuy (Drapag Coffee · Cabang Pamulang)** dengan integrasi **Midtrans Payment Gateway** (QRIS, Midtrans Snap, Virtual Account, E-Wallet) serta pembayaran **Tunai**.
 
 ## Fitur Utama
 
@@ -34,7 +34,8 @@ Aplikasi **Point of Sale (POS)** fullstack berbasis **Next.js (App Router)**, **
 ```text
 kasir-skuy/
 ├── prisma/
-│   ├── schema.prisma               # Model User, StoreSettings, Product, Transaction, TransactionItem, PaymentLog
+│   ├── schema.prisma               # Model PostgreSQL
+│   ├── migrations/                 # Migrasi database
 │   └── seed.ts                     # Seeder 2 akun, 9 produk, pengaturan toko, dan riwayat transaksi
 ├── public/
 │   └── assets/
@@ -82,21 +83,52 @@ Pastikan **Node.js (v20+)** dan **npm** sudah terpasang di sistem Anda.
    cd /Users/danielalikoo/.gemini/antigravity/scratch/kasir-skuy
    npm install
    ```
-2. Siapkan database SQLite & jalankan seed data awal:
+2. Buat database PostgreSQL (misalnya di Neon), salin `.env.example` menjadi `.env`,
+   lalu isi `DATABASE_URL` (pooled) dan `DIRECT_URL` (direct) dari Neon.
+3. Terapkan skema database dan jalankan seed:
    ```bash
    npx prisma generate
-   npx prisma db push
+   npm run db:deploy
    npm run db:seed
    ```
-3. Jalankan server pengembangan:
+4. Jalankan server pengembangan:
    ```bash
    npm run dev
    ```
-4. Buka `http://localhost:3000` di browser.
+5. Buka `http://localhost:3000` di browser.
+
+Akun demo `owner` / `owner123` dan `yuliana` / `kasir123` hanya untuk
+pengembangan lokal. Untuk seed pertama di production, set `INITIAL_OWNER_NAME`,
+`INITIAL_OWNER_USERNAME`, `INITIAL_OWNER_EMAIL`, dan `INITIAL_OWNER_PASSWORD`
+dengan nilai rahasia sendiri; jangan gunakan akun demo bawaan.
+
+## Deploy ke Vercel + Neon
+
+1. Buat project PostgreSQL di Neon, lalu import repository ini ke Vercel.
+2. Tambahkan environment variables di Vercel: `DATABASE_URL` (pooled Neon URL),
+   `DIRECT_URL` (direct Neon URL), `AUTH_SECRET`, dan
+   `PAYMENT_CONFIG_ENCRYPTION_KEY`. Buat dua nilai secret dengan nilai acak;
+   jangan commit `.env` atau mengirim secret melalui chat.
+3. Terapkan migrasi pada database Neon:
+   ```bash
+   npm run db:deploy
+   ```
+4. Untuk seed pertama, isi `INITIAL_OWNER_NAME`, `INITIAL_OWNER_USERNAME`,
+   `INITIAL_OWNER_EMAIL`, dan `INITIAL_OWNER_PASSWORD` di environment lokal
+   yang terhubung ke Neon, lalu jalankan:
+   ```bash
+   NODE_ENV=production npm run db:seed
+   ```
+5. Setelah deployment pertama, isi `NEXT_PUBLIC_APP_URL` di Vercel dengan URL
+   `.vercel.app` yang diberikan Vercel, lalu redeploy.
+
+Vercel memakai `vercel-build` untuk membuat Prisma Client dan membangun Next.js.
+Seed tidak dijalankan otomatis saat deploy agar akun dan data tidak diubah
+setiap kali ada deployment.
 
 ## Persiapan Aplikasi Android (APK)
 
-Proyek ini memakai API Next.js, autentikasi server, dan SQLite. Karena itu APK
+Proyek ini memakai API Next.js, autentikasi server, dan PostgreSQL terkelola. Karena itu APK
 menggunakan Capacitor sebagai WebView untuk membuka aplikasi Next.js yang sudah
 di-host; APK bukan aplikasi offline dan backend harus tetap berjalan.
 

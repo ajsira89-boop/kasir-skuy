@@ -11,42 +11,72 @@ function todayAt(hour: number, minute: number, daysOffset = 0): Date {
 }
 
 async function main() {
+  const isProduction = process.env.NODE_ENV === "production";
+  const ownerUsername =
+    process.env.INITIAL_OWNER_USERNAME?.trim().toLowerCase() ||
+    (isProduction ? "" : "owner");
+  const ownerEmail =
+    process.env.INITIAL_OWNER_EMAIL?.trim().toLowerCase() || "";
+  const ownerPassword =
+    process.env.INITIAL_OWNER_PASSWORD || (isProduction ? "" : "owner123");
+  const ownerName =
+    process.env.INITIAL_OWNER_NAME?.trim() ||
+    (isProduction ? "Owner" : "Aditya Pratama");
+
+  if (isProduction && (!ownerUsername || !ownerEmail || !ownerPassword)) {
+    throw new Error(
+      "Set INITIAL_OWNER_USERNAME, INITIAL_OWNER_EMAIL, dan INITIAL_OWNER_PASSWORD sebelum seed production."
+    );
+  }
+
   // 1. Seed Users (Owner & Kasir)
-  await prisma.user.upsert({
-    where: { username: "owner" },
+  const owner = await prisma.user.upsert({
+    where: { username: ownerUsername },
     update: {
-      name: "Aditya Pratama",
-      initials: "AP",
+      name: ownerName,
+      initials: ownerName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join(""),
+      email: ownerEmail || undefined,
       role: "OWNER",
       shiftStart: "08.00",
     },
     create: {
-      username: "owner",
-      name: "Aditya Pratama",
-      initials: "AP",
+      username: ownerUsername,
+      name: ownerName,
+      initials: ownerName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join(""),
+      email: ownerEmail || undefined,
       role: "OWNER",
-      passwordHash: hashPassword("owner123"),
+      passwordHash: hashPassword(ownerPassword),
       shiftStart: "08.00",
     },
   });
 
-  const kasir = await prisma.user.upsert({
-    where: { username: "yuliana" },
-    update: {
-      name: "Yuliana",
-      initials: "AP",
-      role: "KASIR",
-      shiftStart: "08.00",
-    },
-    create: {
-      username: "yuliana",
-      name: "Yuliana",
-      initials: "AP",
-      role: "KASIR",
-      passwordHash: hashPassword("kasir123"),
-      shiftStart: "08.00",
-    },
-  });
+  const kasir = isProduction
+    ? owner
+    : await prisma.user.upsert({
+        where: { username: "yuliana" },
+        update: {
+          name: "Yuliana",
+          initials: "Y",
+          role: "KASIR",
+          shiftStart: "08.00",
+        },
+        create: {
+          username: "yuliana",
+          name: "Yuliana",
+          initials: "Y",
+          role: "KASIR",
+          passwordHash: hashPassword("kasir123"),
+          shiftStart: "08.00",
+        },
+      });
 
   // 2. Seed Store Settings
   await prisma.storeSettings.upsert({
