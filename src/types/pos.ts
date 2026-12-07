@@ -161,7 +161,10 @@ export interface DashboardSummary {
   peakHourLabel: string;
   peakHourAmount: number;
   topProducts: TopProductMetric[];
-  recentTransactions: TransactionDTO[];
+  recentTransactions: Pick<
+    TransactionDTO,
+    "id" | "invoiceNumber" | "createdAt" | "total" | "paymentMethod" | "paymentStatus"
+  >[];
 }
 
 export interface ReportSummary {

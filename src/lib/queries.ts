@@ -1,9 +1,11 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { formatPaymentMethodLabel } from "@/lib/format";
-import { toTransactionDTO } from "@/lib/transaction-service";
 import { parseNavigationConfig } from "@/lib/appearance";
 import type {
   DashboardSummary,
+  PaymentMethodType,
+  PaymentStatusType,
   ProductCategory,
   ProductDTO,
   ReportSummary,
@@ -12,12 +14,14 @@ import type {
   TopProductMetric,
 } from "@/types/pos";
 
-export async function getStoreSettings(): Promise<StoreSettingsDTO> {
-  const s = await prisma.storeSettings.upsert({
-    where: { id: "default" },
-    update: {},
-    create: { id: "default" },
-  });
+export const getStoreSettings = cache(async (): Promise<StoreSettingsDTO> => {
+  const s =
+    (await prisma.storeSettings.findUnique({ where: { id: "default" } })) ??
+    (await prisma.storeSettings.upsert({
+      where: { id: "default" },
+      update: {},
+      create: { id: "default" },
+    }));
 
   return {
     id: s.id,
@@ -42,7 +46,7 @@ export async function getStoreSettings(): Promise<StoreSettingsDTO> {
     productGridColumns: s.productGridColumns,
     updatedAt: s.updatedAt.toISOString(),
   };
-}
+});
 
 export async function getActiveProducts(): Promise<ProductDTO[]> {
   const rows = await prisma.product.findMany({
@@ -67,33 +71,41 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [todaySettled, totalCatalogProducts, products, recentTx] =
-    await Promise.all([
-      prisma.transaction.findMany({
-        where: {
-          createdAt: { gte: startOfToday },
-          paymentStatus: "SETTLEMENT",
-        },
-        include: { items: true },
-        orderBy: { createdAt: "asc" },
-      }),
-      prisma.product.count({ where: { isActive: true } }),
-      prisma.product.findMany({ where: { isActive: true } }),
-      prisma.transaction.findMany({
-        where: { createdAt: { gte: startOfToday } },
-        include: {
-          items: true,
-          paymentLogs: true,
-          cashier: { select: { name: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
-    ]);
+  const [todaySettled, products, recentTx] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        createdAt: { gte: startOfToday },
+        paymentStatus: "SETTLEMENT",
+      },
+      select: {
+        createdAt: true,
+        total: true,
+        items: { select: { productId: true, quantity: true } },
+      },
+    }),
+    prisma.product.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, category: true, price: true, imageUrl: true },
+    }),
+    prisma.transaction.findMany({
+      where: { createdAt: { gte: startOfToday } },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        createdAt: true,
+        total: true,
+        paymentMethod: true,
+        paymentStatus: true,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+  ]);
 
   const productLookup = new Map(products.map((p) => [p.id, p]));
   const todaySales = todaySettled.reduce((sum, tx) => sum + tx.total, 0);
   const todayTransactionsCount = todaySettled.length;
+  const totalCatalogProducts = products.length;
   let todayItemsSold = 0;
 
   const hourBuckets = new Map<number, number>([
@@ -162,7 +174,14 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     peakHourLabel,
     peakHourAmount,
     topProducts,
-    recentTransactions: recentTx.map(toTransactionDTO),
+    recentTransactions: recentTx.map((tx) => ({
+      id: tx.id,
+      invoiceNumber: tx.invoiceNumber,
+      createdAt: tx.createdAt.toISOString(),
+      total: tx.total,
+      paymentMethod: tx.paymentMethod as PaymentMethodType,
+      paymentStatus: tx.paymentStatus as PaymentStatusType,
+    })),
   };
 }
 
