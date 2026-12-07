@@ -111,9 +111,13 @@ dengan nilai rahasia sendiri; jangan gunakan akun demo bawaan.
    jangan commit `.env` atau mengirim secret melalui chat.
 3. Build production Vercel menjalankan `prisma migrate deploy` sebelum build.
    Pastikan `DIRECT_URL` berisi URL koneksi langsung Neon.
-4. Untuk seed pertama, isi `INITIAL_OWNER_NAME`, `INITIAL_OWNER_USERNAME`,
-   `INITIAL_OWNER_EMAIL`, dan `INITIAL_OWNER_PASSWORD` di environment lokal
-   yang terhubung ke Neon, lalu jalankan:
+4. Untuk seed pertama lewat Vercel, tambahkan `RUN_INITIAL_SEED=true` dan isi
+   `INITIAL_OWNER_NAME`, `INITIAL_OWNER_USERNAME`, `INITIAL_OWNER_EMAIL`, serta
+   `INITIAL_OWNER_PASSWORD` sebagai environment variables Production. Setelah
+   deployment berhasil, hapus `RUN_INITIAL_SEED` dan semua `INITIAL_OWNER_*`
+   dari Vercel lalu redeploy agar kredensial bootstrap tidak tersimpan.
+   Alternatifnya, isi variabel `INITIAL_OWNER_*` pada environment lokal yang
+   terhubung ke Neon, lalu jalankan:
    ```bash
    NODE_ENV=production npm run db:seed
    ```
